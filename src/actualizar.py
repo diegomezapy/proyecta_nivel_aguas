@@ -15,8 +15,13 @@ if OUT.exists():
 new = {}
 session = requests.Session()
 # Initial recent history: approximately one year; subsequent runs overlap 45 records.
-pages = 26 if len(old) < 365 else 3
-for page in range(1, pages + 1):
+# Recuperar 40 páginas históricas adicionales por ejecución, con solapamiento.
+# Mantener siempre las tres primeras páginas para las observaciones recientes.
+cursor_file = OUT.parent / "historico_cursor.txt"
+cursor = int(cursor_file.read_text()) if cursor_file.exists() else 27
+pages = list(range(1, 4)) + (list(range(cursor, cursor + 40)) if cursor > 0 else [])
+next_cursor = cursor
+for page in pages:
     response = session.get(URL, params={"code": "2000086134", "page": page}, timeout=40)
     response.raise_for_status()
     soup = BeautifulSoup(response.content, "html.parser")
@@ -36,7 +41,12 @@ for page in range(1, pages + 1):
             raise ValueError("Duplicado conflictivo")
         rows[date] = value
     if not rows or set(rows).issubset(new):
-        raise ValueError(f"Paginación inválida: {page}")
+        if page <= 3:
+            raise ValueError(f"Paginación inválida: {page}")
+        # No avanzar el cursor ante una página no verificable.
+        break
+    if page >= 27:
+        next_cursor = page + 1
     for date, value in rows.items():
         if date in new and new[date] != value:
             raise ValueError("Duplicado conflictivo entre páginas")
@@ -50,3 +60,5 @@ with tmp.open("w", newline="") as f:
     writer.writerow(["fecha", "nivel"])
     writer.writerows(sorted(old.items()))
 tmp.replace(OUT)
+cursor_file.write_text(str(next_cursor))
+
