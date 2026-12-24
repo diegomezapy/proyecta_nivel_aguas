@@ -62,3 +62,9 @@ for h in [1,3,7,15,30]:
     if errors: metrics[str(h)]=dict(n=len(errors),mae=float(np.mean(errors)),mae_persistencia=float(np.mean(baseline)),cobertura95=float(np.mean(coverage)))
 result=dict(modelo="AR(1) bayesiano de incrementos, ventana móvil 365 días",fecha_corte=str(rows[-1][0]),nivel=float(H[-1]),pronosticos=forecast,validacion=metrics)
 (ROOT/"pronostico.json").write_text(json.dumps(result,indent=2,ensure_ascii=False))
+
+archive = ROOT / "archivo"
+archive.mkdir(exist_ok=True)
+from datetime import datetime, timezone
+stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+(archive / f"{result['fecha_corte']}_{stamp}.json").write_text(json.dumps(result,indent=2,ensure_ascii=False))
