@@ -19,7 +19,7 @@ session = requests.Session()
 # Mantener siempre las tres primeras páginas para las observaciones recientes.
 cursor_file = OUT.parent / "historico_cursor.txt"
 cursor = int(cursor_file.read_text()) if cursor_file.exists() else 27
-pages = list(range(1, 4)) + (list(range(cursor, cursor + 40)) if cursor > 0 else [])
+pages = list(range(1, 4)) + (list(range(Math.max(4,cursor-2), cursor + 180)) if cursor > 0 else [])
 next_cursor = cursor
 for page in pages:
     response = session.get(URL, params={"code": "2000086134", "page": page}, timeout=40)
@@ -46,7 +46,7 @@ for page in pages:
         # No avanzar el cursor ante una página no verificable.
         break
     if page >= 27:
-        next_cursor = page + 1
+        next_cursor = max(next_cursor, page + 1)
     for date, value in rows.items():
         if date in new and new[date] != value:
             raise ValueError("Duplicado conflictivo entre páginas")
